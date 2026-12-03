@@ -1,8 +1,8 @@
 package com.service.account.service.impl;
 
+import com.service.account.dto.event.FraudCheckApprovedPayload;
 import com.service.account.dto.event.FundsFailedPayload;
 import com.service.account.dto.event.FundsMovedPayload;
-import com.service.account.dto.event.TransferInitiatedPayload;
 import com.service.account.entity.AccountEntity;
 import com.service.account.entity.AccountMovementEntity;
 import com.service.account.entity.ProcessedMessageEntity;
@@ -33,7 +33,7 @@ public class FundsMovementServiceImpl implements FundsMovementService {
 
     @Override
     @Transactional
-    public void process (String eventId, TransferInitiatedPayload payload) {
+    public void process (String eventId, FraudCheckApprovedPayload payload) {
 
         if(processedMessageRepository.existsById(eventId)) {
             log.info("Event {} already processed, skipping", eventId);
@@ -63,7 +63,7 @@ public class FundsMovementServiceImpl implements FundsMovementService {
         );
     }
 
-    private String validate(AccountEntity source, AccountEntity target, TransferInitiatedPayload payload) {
+    private String validate(AccountEntity source, AccountEntity target, FraudCheckApprovedPayload payload) {
         if (payload.amount().signum() <= 0) {
             return "Invalid amount";
         }
@@ -92,7 +92,7 @@ public class FundsMovementServiceImpl implements FundsMovementService {
         return null;
     }
 
-    private void moveFunds(AccountEntity source, AccountEntity target, TransferInitiatedPayload payload) {
+    private void moveFunds(AccountEntity source, AccountEntity target, FraudCheckApprovedPayload payload) {
         BigDecimal newSourceBalance = source.getBalance().subtract(payload.amount());
         BigDecimal newTargetBalance = target.getBalance().add(payload.amount());
 
