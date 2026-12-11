@@ -53,8 +53,7 @@ services:
     container_name: kafka
     depends_on: [ zookeeper ]
     ports: [ "9092:9092" ]
-    volumes:
-      - kafka-data:/var/lib/kafka/data
+    volumes: [ kafka-data:/var/lib/kafka/data ]
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
@@ -72,9 +71,21 @@ services:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.5
+    container_name: keycloak
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?Define KEYCLOAK_ADMIN_USERNAME in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Define KEYCLOAK_ADMIN_PASSWORD in .env}
+    ports: [ "8180:8080" ]
+    volumes: [ keycloak_data:/opt/keycloak/data ]
+
+
 volumes:
   pgdata_accounts:
   pgdata_transactions:
   pgdata_notifications:
   pgdata_fraud:
   kafka-data:
+  keycloak_data:
