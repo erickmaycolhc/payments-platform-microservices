@@ -6,7 +6,9 @@ import com.service.account.service.CustomerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.UUID;
 
@@ -19,13 +21,13 @@ public class CustomerController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CustomerResponse createCustomer(@Valid @RequestBody CustomerRequest request){
-        return customerService.createCustomer(request);
+    public CustomerResponse createCustomer(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CustomerRequest request){
+        return customerService.createCustomer(jwt.getSubject(), request);
     }
 
     @GetMapping("/{id}")
-    public CustomerResponse findById(@PathVariable UUID id){
-        return customerService.getById(id);
+    public CustomerResponse findById(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id){
+        return customerService.getById(jwt.getSubject(), id);
     }
 
 }

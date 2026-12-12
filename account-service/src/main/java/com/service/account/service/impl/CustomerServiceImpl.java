@@ -25,13 +25,18 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional
-    public CustomerResponse createCustomer(CustomerRequest request){
+    public CustomerResponse createCustomer(String ownerId, CustomerRequest request){
+        if (customerRepository.existsByOwnerId(ownerId)) {
+            throw new DuplicateResourceException("This user already has a customer profile");
+        }
+
         // valid duplicated
-        if(customerRepository.existsByDocumentTypeAndDocumentNumber(request.documentType(), request.documentNumber())){
+        if (customerRepository.existsByDocumentTypeAndDocumentNumber(request.documentType(), request.documentNumber())) {
             throw new DuplicateResourceException("The client with that document already exists " + request.documentType() + " " + request.documentNumber());
         }
 
         CustomerEntity entity = CustomerEntity.builder()
+                .ownerId(ownerId)
                 .documentType(request.documentType())
                 .documentNumber(request.documentNumber())
                 .fullName(request.fullName())
@@ -45,8 +50,9 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional(readOnly = true)
-    public CustomerResponse getById(UUID id){
+    public CustomerResponse getById(String ownerId, UUID id){
         CustomerEntity entity = customerRepository.findById(id)
+                .filter(customer ->  ownerId.equals(customer.getOwnerId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + id));
 
         return CustomerResponse.fromEntity(entity);

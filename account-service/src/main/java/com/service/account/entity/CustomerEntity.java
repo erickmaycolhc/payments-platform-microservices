@@ -45,4 +45,6 @@ public class CustomerEntity {
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<AccountEntity> accounts;
 
+    @Column(name = "owner_id", length = 100)
+    private String ownerId;
 }

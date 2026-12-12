@@ -7,8 +7,8 @@ import java.util.UUID;
 
 public interface CustomerService {
 
-    CustomerResponse createCustomer(CustomerRequest request);
+    CustomerResponse createCustomer(String ownerId,CustomerRequest request);
 
-    CustomerResponse getById(UUID id);
+    CustomerResponse getById(String ownerId, UUID id);
 
 }

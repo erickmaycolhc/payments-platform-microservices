@@ -43,9 +43,10 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     @Transactional
-    public AccountResponse createAccount(AccountRequest request) {
+    public AccountResponse createAccount(String ownerId, AccountRequest request) {
         // verify customer
         CustomerEntity customer = customerRepository.findById(request.customerId())
+                .filter(c -> ownerId.equals(c.getOwnerId()))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Customer not found: " + request.customerId()));
 
@@ -68,19 +69,14 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     @Transactional(readOnly = true)
-    public AccountResponse getByNumber(String accountNumber) {
-        AccountEntity account = accountRepository.findByAccountNumber(accountNumber)
-                .orElseThrow(() -> new ResourceNotFoundException("Account not found with number: " + accountNumber));
-
-        return AccountResponse.fromEntity(account);
+    public AccountResponse getByNumber(String ownerId, String accountNumber) {
+        return AccountResponse.fromEntity(findOwnedAccount(ownerId, accountNumber));
     }
 
     @Override
     @Transactional
-    public AccountMovementResponse deposit(String accountNumber, DepositRequest request) {
-        // Verify account
-        AccountEntity account = accountRepository.findByAccountNumber(accountNumber)
-                .orElseThrow(() -> new ResourceNotFoundException("Account not found with number: " + accountNumber));
+    public AccountMovementResponse deposit(String ownerId, String accountNumber, DepositRequest request) {
+        AccountEntity account = findOwnedAccount(ownerId, accountNumber);
 
         // verify active
         if(account.getStatus() != AccountStatus.ACTIVE){
@@ -111,14 +107,22 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AccountMovementResponse> getMovements(String accountNumber, Pageable pageable) {
-        // verify customer
-        AccountEntity account = accountRepository.findByAccountNumber(accountNumber)
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + accountNumber));
+    public Page<AccountMovementResponse> getMovements(String ownerId, String accountNumber, Pageable pageable) {
+        AccountEntity account = findOwnedAccount(ownerId, accountNumber);
 
         return accountMovementRepository.findByAccountId(account.getId(), pageable)
                 .map(AccountMovementResponse::fromEntity);
 
+    }
+
+    private AccountEntity findOwnedAccount(String ownerId, String accountNumber) {
+        AccountEntity account = accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found with number: " + accountNumber));
+
+        if (!ownerId.equals(account.getCustomer().getOwnerId())) {
+            throw new ResourceNotFoundException("Account not found: " + accountNumber);
+        }
+        return account;
     }
 
     private String generateAccountNumber() {

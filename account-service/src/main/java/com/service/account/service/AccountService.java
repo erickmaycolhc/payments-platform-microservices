@@ -10,11 +10,11 @@ import org.springframework.data.domain.Pageable;
 
 public interface AccountService {
 
-    AccountResponse createAccount(AccountRequest request);
+    AccountResponse createAccount(String ownerId, AccountRequest request);
 
-    AccountResponse getByNumber(String accountNumber);
+    AccountResponse getByNumber(String ownerId, String accountNumber);
 
-    AccountMovementResponse deposit(String accountNumber, DepositRequest request);
+    AccountMovementResponse deposit(String ownerId, String accountNumber, DepositRequest request);
 
-    Page<AccountMovementResponse> getMovements(String accountNumber, Pageable pageable);
+    Page<AccountMovementResponse> getMovements(String ownerId, String accountNumber, Pageable pageable);
 }
