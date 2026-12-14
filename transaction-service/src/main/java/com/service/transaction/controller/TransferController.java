@@ -3,6 +3,7 @@ package com.service.transaction.controller;
 import com.service.transaction.dto.transfer.TransferRequest;
 import com.service.transaction.dto.transfer.TransferResponse;
 import com.service.transaction.dto.transferStatusHistory.TransferStatusHistoryResponse;
+import com.service.transaction.external.AccountClient;
 import com.service.transaction.service.TransferService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class TransferController {
 
     private final TransferService transferService;
+    private final AccountClient accountClient;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -25,6 +27,7 @@ public class TransferController {
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody TransferRequest request) {
 
+        accountClient.verifyOwnership(request.sourceAccount());
         return transferService.createTransfer(idempotencyKey, request);
     }
 
