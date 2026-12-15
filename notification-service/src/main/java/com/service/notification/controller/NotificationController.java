@@ -1,6 +1,7 @@
 package com.service.notification.controller;
 
 import com.service.notification.dto.notification.NotificationResponse;
+import com.service.notification.external.AccountClient;
 import com.service.notification.repository.NotificationRepository;
 import com.service.notification.service.NotificationBroadcaster;
 import lombok.RequiredArgsConstructor;
@@ -19,23 +20,33 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class NotificationController {
 
+
     private static final int DEFAULT_LIMIT = 50;
     private static final int MAX_LIMIT = 200;
 
     private final NotificationRepository notificationRepository;
     private final NotificationBroadcaster notificationBroadcaster;
+    private final AccountClient accountClient;
 
     @GetMapping
     public Flux<NotificationResponse> getHistory(@RequestParam String account, @RequestParam(defaultValue = "50") int limit) {
         int safeLimit = Math.min(Math.max(limit, 1), MAX_LIMIT);
 
-        return notificationRepository.findByAccountNumberOrderByCreatedAtDesc(account)
-                .take(safeLimit)
-                .map(NotificationResponse::fromEntity);
+        return accountClient.verifyOwnership(account)
+                .thenMany(Flux.defer(() -> notificationRepository
+                        .findByAccountNumberOrderByCreatedAtDesc(account)
+                        .take(safeLimit)
+                        .map(NotificationResponse::fromEntity)
+                ));
     }
 
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<NotificationResponse>> stream(@RequestParam String account) {
+        return accountClient.verifyOwnership(account)
+                .thenMany(Flux.defer(() -> openStream(account)));
+    }
+
+    private Flux<ServerSentEvent<NotificationResponse>> openStream(@RequestParam String account) {
 
         Flux<ServerSentEvent<NotificationResponse>> events = notificationBroadcaster.stream()
                 .filter(notification -> account.equals(notification.getAccountNumber()))
