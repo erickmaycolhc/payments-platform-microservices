@@ -61,7 +61,7 @@ public class AccounterServiceImplTest {
 
         // when
         AccountMovementResponse response =
-                accountService.deposit(ACCOUNT_NUMBER, new DepositRequest(new BigDecimal("100.00")));
+                accountService.deposit("",ACCOUNT_NUMBER, new DepositRequest(new BigDecimal("100.00")));
 
         // then
         assertThat(account.getBalance()).isEqualByComparingTo("100.00");
@@ -82,7 +82,7 @@ public class AccounterServiceImplTest {
 
         // when / then
         assertThatThrownBy(() ->
-                accountService.deposit(ACCOUNT_NUMBER, new DepositRequest(new BigDecimal("100.00"))))
+                accountService.deposit("",ACCOUNT_NUMBER, new DepositRequest(new BigDecimal("100.00"))))
                 .isInstanceOf(BusinessRuleException.class);
 
         verify(accountMovementRepository, never()).save(any());
@@ -96,7 +96,7 @@ public class AccounterServiceImplTest {
 
         // when / then
         assertThatThrownBy(() ->
-                accountService.deposit(ACCOUNT_NUMBER, new DepositRequest(new BigDecimal("100.00"))))
+                accountService.deposit("",ACCOUNT_NUMBER, new DepositRequest(new BigDecimal("100.00"))))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verifyNoInteractions(accountMovementRepository);
