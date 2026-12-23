@@ -1,0 +1,21 @@
+name: account-service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'account-service/**'
+      - '.github/workflows/service-ci.yml'
+      - '.github/workflows/account-service.yml'
+  pull_request:
+    paths:
+      - 'account-service/**'
+      - '.github/workflows/service-ci.yml'
+      - '.github/workflows/account-service.yml'
+  workflow_dispatch:
+
+jobs:
+  ci:
+    uses: ./.github/workflows/service-ci.yml
+    with:
+      service: account-service
