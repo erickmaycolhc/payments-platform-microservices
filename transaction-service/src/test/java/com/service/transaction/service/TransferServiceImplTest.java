@@ -54,7 +54,7 @@ public class TransferServiceImplTest {
 
     private TransferRequest validRequest() {
         return new TransferRequest(
-                SOURCE_ACCOUNT, TARGET_ACCOUNT, new BigDecimal("50.00"), "PEN", "Test transfer");
+                SOURCE_ACCOUNT, TARGET_ACCOUNT, new BigDecimal("50.00"), "PEN", DESCRIPTION_ACCOUNT);
     }
 
 
