@@ -35,6 +35,7 @@ public class TransferServiceImplTest {
     private static final String SOURCE_ACCOUNT = "123456789012";
     private static final String TARGET_ACCOUNT = "210987654321";
     private static final UUID TRANSFER_ID = UUID.randomUUID();
+    private static final String DESCRIPTION_ACCOUNT = "Test transfer";
 
     @Mock
     private TransferRepository transferRepository;
@@ -107,6 +108,7 @@ public class TransferServiceImplTest {
                 .targetAccount(TARGET_ACCOUNT)
                 .amount(new BigDecimal("50.00"))
                 .currency("PEN")
+                .description(DESCRIPTION_ACCOUNT)
                 .status(TransferStatus.PENDING)
                 .build();
         when(transferRepository.findByIdempotencyKey(IDEMPOTENCY_KEY)).thenReturn(Optional.of(existing));

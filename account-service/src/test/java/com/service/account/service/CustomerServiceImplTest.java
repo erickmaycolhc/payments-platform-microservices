@@ -25,6 +25,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class CustomerServiceImplTest {
 
+    private static final String OWNER_ID = "test-user-123";
+
     @Mock
     private CustomerRepository customerRepository;
 
@@ -43,7 +45,7 @@ public class CustomerServiceImplTest {
         when(customerRepository.existsByDocumentTypeAndDocumentNumber("DNI", "12345678")).thenReturn(false);
         when(customerRepository.save(any(CustomerEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        CustomerResponse response = customerService.createCustomer("",request);
+        CustomerResponse response = customerService.createCustomer(OWNER_ID, request);
 
         assertThat(response.status()).isEqualTo(CustomerStatus.ACTIVE);
         assertThat(response.documentNumber()).isEqualTo("12345678");
@@ -61,7 +63,7 @@ public class CustomerServiceImplTest {
 
         when(customerRepository.existsByDocumentTypeAndDocumentNumber("DNI", "12345678")).thenReturn(true);
 
-        assertThatThrownBy(() -> customerService.createCustomer("",request))
+        assertThatThrownBy(() -> customerService.createCustomer(OWNER_ID, request))
                 .isInstanceOf(DuplicateResourceException.class);
 
         verify(customerRepository, never()).save(any());
@@ -77,11 +79,13 @@ public class CustomerServiceImplTest {
                 .documentNumber("12345678")
                 .fullName("Erick Perez")
                 .email("erick@correo.com")
-                .status(CustomerStatus.ACTIVE).build();
+                .status(CustomerStatus.ACTIVE)
+                .ownerId(OWNER_ID)
+                .build();
 
         when(customerRepository.findById(id)).thenReturn(Optional.of(entity));
 
-        CustomerResponse response = customerService.getById("",id);
+        CustomerResponse response = customerService.getById(OWNER_ID, id);
 
         assertThat(response.id()).isEqualTo(id);
     }
@@ -93,7 +97,7 @@ public class CustomerServiceImplTest {
 
         when(customerRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> customerService.getById("",id))
+        assertThatThrownBy(() -> customerService.getById(OWNER_ID, id))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 }

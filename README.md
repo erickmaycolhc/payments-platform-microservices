@@ -1,5 +1,12 @@
 # Payments Platform Microservices
 
+![account-service](https://github.com/erickmaycolhc/payments-platform-microservices/actions/workflows/account-service.yml/badge.svg)
+![transaction-service](https://github.com/erickmaycolhc/payments-platform-microservices/actions/workflows/transaction-service.yml/badge.svg)
+![notification-service](https://github.com/erickmaycolhc/payments-platform-microservices/actions/workflows/notification-service.yml/badge.svg)
+![fraud-service](https://github.com/erickmaycolhc/payments-platform-microservices/actions/workflows/fraud-service.yml/badge.svg)
+![api-gateway](https://github.com/erickmaycolhc/payments-platform-microservices/actions/workflows/api-gateway.yml/badge.svg)
+![discovery-service](https://github.com/erickmaycolhc/payments-platform-microservices/actions/workflows/discovery-service.yml/badge.svg)
+
 Plataforma de pagos y transferencias entre cuentas, solo backend, construida con microservicios en **Spring Boot**, **Kafka** y **PostgreSQL**. Aplica el patrón **Outbox**, **idempotencia** en las transferencias y comunicación orientada a eventos.
 
 > **Estado:** en desarrollo. `account-service` y `transaction-service` están funcionando, y el flujo completo de una transferencia se está construyendo por pasos (ver [Roadmap](#roadmap)).
