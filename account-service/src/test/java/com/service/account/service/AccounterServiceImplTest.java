@@ -107,4 +107,5 @@ public class AccounterServiceImplTest {
 
         verifyNoInteractions(accountMovementRepository);
     }
+    // TEMP: Verifying persistence of fixes for CI - Erick
 }
