@@ -13,6 +13,7 @@ import com.service.account.repository.AccountMovementRepository;
 import com.service.account.repository.AccountRepository;
 import com.service.account.repository.ProcessedMessageRepository;
 import com.service.account.service.FundsMovementService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class FundsMovementServiceImpl implements FundsMovementService {
     private final AccountRepository accountRepository;
     private final OutboxEventRecorder outboxEventRecorder;
     private final AccountMovementRepository accountMovementRepository;
+    private final MeterRegistry meterRegistry;
 
     @Override
     @Transactional
@@ -49,11 +51,15 @@ public class FundsMovementServiceImpl implements FundsMovementService {
             log.warn("Transfer {} rejected: {}", payload.transferId(), failureReason);
             outboxEventRecorder.record(payload.transferId(), "FundsFailed",
                     new FundsFailedPayload(payload.transferId(), failureReason));
+
+            meterRegistry.counter("funds.movements", "result", "failed").increment();
         } else {
             moveFunds(source, target, payload);
             outboxEventRecorder.record(payload.transferId(), "FundsMoved",
                     new FundsMovedPayload(payload.transferId(), payload.sourceAccount(),
                             payload.targetAccount(), payload.amount(), payload.currency()));
+
+            meterRegistry.counter("funds.movements", "result", "moved").increment();
         }
 
         processedMessageRepository.save(ProcessedMessageEntity.builder()
@@ -123,5 +129,7 @@ public class FundsMovementServiceImpl implements FundsMovementService {
                 .createdAt(now)
                 .build()
         );
+
+        log.info("Funds moved for transfer {}: {} -> {}", payload.transferId(), payload.sourceAccount(), payload.targetAccount());
     }
 }

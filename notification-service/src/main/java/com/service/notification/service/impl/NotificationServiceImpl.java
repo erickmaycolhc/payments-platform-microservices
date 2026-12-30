@@ -5,6 +5,7 @@ import com.service.notification.enums.NotificationType;
 import com.service.notification.repository.NotificationRepository;
 import com.service.notification.service.NotificationBroadcaster;
 import com.service.notification.service.NotificationService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -21,6 +22,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationBroadcaster notificationBroadcaster;
+    private final MeterRegistry meterRegistry;
 
     @Override
     public Mono<Void> notifyAccount(String eventId, UUID transferId, String accountNumber, NotificationType type, String message) {
@@ -35,9 +37,14 @@ public class NotificationServiceImpl implements NotificationService {
                         .createdAt(LocalDateTime.now())
                         .build()))
                 .doOnNext(saved -> {
-                        log.info("Notification {} saved for account {} ({})",
-                        saved.getId(), saved.getAccountNumber(), saved.getType());
+                        log.info("Notification {} saved for account {} ({}), Transfer {}",
+                            saved.getId(),
+                            saved.getAccountNumber(),
+                            saved.getType(),
+                            saved.getTransferId());
                         notificationBroadcaster.publish(saved);
+
+                        meterRegistry.counter("notifications.saved", "type", saved.getType().name()).increment();
                 })
                 .onErrorResume(DuplicateKeyException.class, e -> Mono.empty())
                 .then();

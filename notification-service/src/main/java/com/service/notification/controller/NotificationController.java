@@ -4,6 +4,8 @@ import com.service.notification.dto.notification.NotificationResponse;
 import com.service.notification.external.AccountClient;
 import com.service.notification.repository.NotificationRepository;
 import com.service.notification.service.NotificationBroadcaster;
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @RequestMapping("/api/v1/notifications")
@@ -27,6 +30,13 @@ public class NotificationController {
     private final NotificationRepository notificationRepository;
     private final NotificationBroadcaster notificationBroadcaster;
     private final AccountClient accountClient;
+    private final MeterRegistry meterRegistry;
+    private final AtomicInteger activeStreams = new AtomicInteger();
+
+    @PostConstruct
+    public void initMetrics() {
+        meterRegistry.gauge("notifications.sse.connections", activeStreams);
+    }
 
     @GetMapping
     public Flux<NotificationResponse> getHistory(@RequestParam String account, @RequestParam(defaultValue = "50") int limit) {
@@ -43,7 +53,10 @@ public class NotificationController {
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<NotificationResponse>> stream(@RequestParam String account) {
         return accountClient.verifyOwnership(account)
-                .thenMany(Flux.defer(() -> openStream(account)));
+                .thenMany(Flux.defer(() -> openStream(account))
+                        .doOnSubscribe(subscription -> activeStreams.incrementAndGet())
+                        .doFinally(signal ->  activeStreams.decrementAndGet())
+                );
     }
 
     private Flux<ServerSentEvent<NotificationResponse>> openStream(@RequestParam String account) {

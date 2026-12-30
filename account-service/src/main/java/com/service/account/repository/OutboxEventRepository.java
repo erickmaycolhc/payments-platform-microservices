@@ -8,4 +8,5 @@ import java.util.List;
 public interface OutboxEventRepository extends JpaRepository<OutboxEventEntity, Long> {
 
     List<OutboxEventEntity> findTop50ByPublishedAtIsNullOrderByIdAsc();
+    long countByPublishedAtIsNull();
 }

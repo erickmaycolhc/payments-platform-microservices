@@ -10,6 +10,7 @@ import com.service.transaction.repository.ProcessedMessageRepository;
 import com.service.transaction.repository.TransferRepository;
 import com.service.transaction.repository.TransferStatusHistoryRepository;
 import com.service.transaction.service.TransferResultService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class TransferResultServiceImpl implements TransferResultService {
     private final TransferRepository transferRepository;
     private final TransferStatusHistoryRepository historyRepository;
     private final ProcessedMessageRepository processedMessageRepository;
+    private final MeterRegistry meterRegistry;
 
     private static final Set<TransferStatus> OPEN_FOR_FRAUD_RESULT = EnumSet.of(TransferStatus.PENDING);
     private static final Set<TransferStatus> OPEN_FOR_FOUNDS_RESULT = EnumSet.of(TransferStatus.PENDING, TransferStatus.APPROVED);
@@ -159,6 +161,9 @@ public class TransferResultServiceImpl implements TransferResultService {
         transfer.setFailureReason(reason);
         transfer.setUpdatedAt(now);
         transferRepository.save(transfer);
+
+        meterRegistry.counter("transfers.status.changes", "status", status.name()).increment();
+        log.info("Transfer {} moved to {}", transfer.getId(), status);
 
         historyRepository.save(TransferStatusHistoryEntity.builder()
                 .transfer(transfer)

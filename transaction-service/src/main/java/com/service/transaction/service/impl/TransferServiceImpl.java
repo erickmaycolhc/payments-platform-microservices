@@ -14,6 +14,7 @@ import com.service.transaction.repository.OutboxEventRepository;
 import com.service.transaction.repository.TransferRepository;
 import com.service.transaction.repository.TransferStatusHistoryRepository;
 import com.service.transaction.service.TransferService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class TransferServiceImpl implements TransferService {
     private final TransferStatusHistoryRepository historyRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final JsonMapper jsonMapper;
+    private final MeterRegistry meterRegistry;
 
     @Override
     @Transactional
@@ -69,9 +71,13 @@ public class TransferServiceImpl implements TransferService {
                             .updatedAt(now)
                             .build());
 
+        log.info("Transfer {} created: {} -> {} {} {}", transfer.getId(), request.sourceAccount(),
+                request.targetAccount(), request.amount(), request.currency());
+
         recordStatus(transfer, TransferStatus.PENDING, null, now); // save history transfer
         saveOutboxEvent(transfer, now); // send event
 
+        meterRegistry.counter("transfers.created", "currency", request.currency()).increment();
         return TransferResponse.fromEntity(transfer);
     }
 

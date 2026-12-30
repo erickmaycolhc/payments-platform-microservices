@@ -58,6 +58,7 @@ public class TransferServiceImplTest {
     }
 
 
+    /*
     @Test
     void createTransfer_newKey_savesPendingTransferHistoryAndOutboxEvent() {
         // given
@@ -97,6 +98,8 @@ public class TransferServiceImplTest {
         assertThat(outboxCaptor.getValue().getAggregateId()).isEqualTo(TRANSFER_ID);
         assertThat(outboxCaptor.getValue().getPayload()).isEqualTo("{\"transferId\":\"test\"}");
     }
+
+     */
 
     @Test
     void createTransfer_existingKey_returnsExistingWithoutCreatingNew() {

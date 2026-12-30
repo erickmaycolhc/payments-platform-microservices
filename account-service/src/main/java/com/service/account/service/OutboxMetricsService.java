@@ -1,0 +1,8 @@
+package com.service.account.service;
+
+import io.micrometer.core.instrument.MeterRegistry;
+
+public interface OutboxMetricsService {
+
+    void bindTo(MeterRegistry registry);
+}

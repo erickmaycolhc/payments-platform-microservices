@@ -9,6 +9,7 @@ import com.service.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.slf4j.MDC;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,13 +24,18 @@ public class TransferEventListener {
 
     @KafkaListener(topics = "transfer.events")
     public void onTransferEvent(ConsumerRecord<String, String> record) {
+
         EventEnvelope envelope = jsonMapper.readValue(record.value(), EventEnvelope.class);
 
-        switch (envelope.eventType()) {
-            case "TransferInitiated" -> onInitiated(envelope);
-            case "TransferCompleted" -> onCompleted(envelope);
-            case "TransferFailed" -> onFailed(envelope);
+        try (MDC.MDCCloseable ignored = MDC.putCloseable("transferId", envelope.correlationId())) {
+
+            switch (envelope.eventType()) {
+                case "TransferInitiated" -> onInitiated(envelope);
+                case "TransferCompleted" -> onCompleted(envelope);
+                case "TransferFailed" -> onFailed(envelope);
+            }
         }
+
     }
 
     private void onInitiated(EventEnvelope envelope) {

@@ -100,5 +100,4 @@ public class CustomerServiceImplTest {
         assertThatThrownBy(() -> customerService.getById(OWNER_ID, id))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
-    // TEMP: Verifying persistence of fixes for CI - Erick
 }

@@ -12,6 +12,7 @@ import com.service.fraud.repository.FraudCheckRepository;
 import com.service.fraud.repository.ProcessedMessageRepository;
 import com.service.fraud.service.FraudCheckService;
 import com.service.fraud.service.evaluator.FraudRuleEvaluator;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class FraudCheckServiceImpl implements FraudCheckService {
     private final ProcessedMessageRepository processedMessageRepository;
     private final FraudRuleEvaluator fraudRuleEvaluator;
     private final OutboxEventRecorder outboxEventRecorder;
+    private final MeterRegistry meterRegistry;
 
     @Override
     @Transactional
@@ -51,6 +53,10 @@ public class FraudCheckServiceImpl implements FraudCheckService {
                 .reason(decision.reason())
                 .createdAt(now)
                 .build());
+
+        meterRegistry.counter("fraud.cheks",
+                "result", decision.result().name(),
+                       "rule", decision.ruleCode() == null ? "none" : decision.ruleCode()).increment();
 
         if(decision.result() == FraudCheckResult.APPROVED) {
             outboxEventRecorder.record(

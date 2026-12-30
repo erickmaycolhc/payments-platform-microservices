@@ -6,6 +6,7 @@ import com.service.account.service.FundsMovementService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.slf4j.MDC;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -25,14 +26,17 @@ public class FraudEventsListener {
 
         EventEnvelope envelope = jsonMapper.readValue(record.value(), EventEnvelope.class);
 
-        if (!FRAUD_CHECK_APPROVED.equals(envelope.eventType())) {
-            log.debug("Ignoring event {} ({})", envelope.eventId(), envelope.eventType());
-            return;
+        try (MDC.MDCCloseable ignored = MDC.putCloseable("transferId", envelope.correlationId())){
+
+            if (!FRAUD_CHECK_APPROVED.equals(envelope.eventType())) {
+                log.debug("Ignoring event {} ({})", envelope.eventId(), envelope.eventType());
+                return;
+            }
+
+            FraudCheckApprovedPayload payload = jsonMapper.treeToValue(envelope.payload(), FraudCheckApprovedPayload.class);
+
+            log.info("Received FraudCheckApproved eventId={} transferId={}", envelope.eventId(), payload.transferId());
+            fundsMovementService.process(envelope.eventId(), payload);
         }
-
-        FraudCheckApprovedPayload payload = jsonMapper.treeToValue(envelope.payload(), FraudCheckApprovedPayload.class);
-
-        log.info("Received FraudCheckApproved eventId={} transferId={}", envelope.eventId(), payload.transferId());
-        fundsMovementService.process(envelope.eventId(), payload);
     }
 }
