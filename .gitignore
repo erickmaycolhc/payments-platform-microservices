@@ -16,3 +16,4 @@ Thumbs.db
 # Local
 .env
 *.log
+*.logs
